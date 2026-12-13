@@ -1,57 +1,41 @@
+
 pipeline {
     agent any
 
-    environment {
-        DOCKER_IMAGE = "m308/mavendockerproject"
-        IMAGE_TAG = "build-${BUILD_NUMBER}"
-    }
-
     stages {
+
         stage('Checkout') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/vvce24cseaiml0094-collab/mavendockerproject'
+                echo 'Downloading source code from GitHub'
+                checkout scm
             }
         }
 
-        stage('Application Build') {
+        stage('Maven Build and Test') {
             steps {
-                echo 'Building Java application...'
-                bat 'mvn clean package'
+                echo 'Building Java project and running tests'
+                bat 'mvn clean verify'
             }
         }
 
-        stage('Docker Image Build') {
+        stage('SonarQube Analysis') {
             steps {
-                echo 'Building Docker image...'
-                bat 'docker build -t m308/mavendockerproject:build-%BUILD_NUMBER% .'
-            }
-        }
+                echo 'Analyzing code quality using SonarQube'
 
-        stage('Docker Image Tagging') {
-            steps {
-                bat '''
-                    docker tag %DOCKER_IMAGE%:%IMAGE_TAG% ^
-                        %DOCKER_IMAGE%:latest
-                '''
-            }
-        }
-
-        stage('Push to Docker Hub') {
-            steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'dockerhub-creds',
-                        usernameVariable: 'DOCKER_USERNAME',
-                        passwordVariable: 'DOCKER_PASSWORD'
-                    )
-                ]) {
-                    bat '''
-                        echo %DOCKER_PASSWORD%| docker login -u %DOCKER_USERNAME% --password-stdin
-                        docker push %DOCKER_IMAGE%:%IMAGE_TAG%
-                        docker push %DOCKER_IMAGE%:latest
-                        docker logout
-                    '''
+                withSonarQubeEnv('SonarQube-Local') {
+                    withCredentials([
+                        string(
+                            credentialsId: 'sonarqube-token',
+                            variable: 'SONAR_TOKEN'
+                        )
+                    ]) {
+                        bat '''
+                            mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar ^
+                            -Dsonar.projectKey=maven-sonarqube-jenkins ^
+                            -Dsonar.projectName=Maven-SonarQube-Jenkins ^
+                            -Dsonar.token=%SONAR_TOKEN%
+                        '''
+                    }
                 }
             }
         }
@@ -59,8 +43,9 @@ pipeline {
 
     post {
         success {
-            echo 'Docker image successfully pushed to Docker Hub!'
+            echo 'Maven build and SonarQube analysis completed successfully!'
         }
+
         failure {
             echo 'Pipeline failed. Check the Jenkins console output.'
         }
