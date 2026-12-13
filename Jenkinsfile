@@ -18,6 +18,12 @@ pipeline {
             }
         }
 
+        
+stage('Check Proxy Settings') {
+    steps {
+        bat 'set | findstr /I "proxy"'
+    }
+}
        
 stage('SonarQube Analysis') {
     steps {
