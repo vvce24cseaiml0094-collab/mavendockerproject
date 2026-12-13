@@ -18,35 +18,34 @@ pipeline {
             }
         }
 
-        
-stage('Check Proxy Settings') {
-    steps {
-        bat 'set | findstr /I "proxy"'
-    }
-}
-       
-stage('SonarQube Analysis') {
-    steps {
-        echo 'Analyzing code quality using SonarQube'
-
-        withSonarQubeEnv('SonarQube-Local') {
-            withCredentials([
-                string(
-                    credentialsId: 'sonarqube-token',
-                    variable: 'SONAR_TOKEN'
-                )
-            ]) {
-                bat '''
-                    mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.8.0.7211:sonar ^
-                    -Dsonar.projectKey=maven-sonarqube-jenkins ^
-                    -Dsonar.projectName=Maven-SonarQube-Jenkins ^
-                    -Dsonar.host.url=%SONAR_HOST_URL%
-                '''
+        stage('Check Proxy Settings') {
+            steps {
+                echo 'Checking proxy environment variables'
+                bat 'set | findstr /I "proxy"'
             }
         }
-    }
-}
 
+        stage('SonarQube Analysis') {
+            steps {
+                echo 'Analyzing code quality using SonarQube'
+
+                withSonarQubeEnv('SonarQube-Local') {
+                    withCredentials([
+                        string(
+                            credentialsId: 'sonarqube-token',
+                            variable: 'SONAR_TOKEN'
+                        )
+                    ]) {
+                        bat '''
+                            mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.8.0.7211:sonar ^
+                            -Dsonar.projectKey=maven-sonarqube-jenkins ^
+                            -Dsonar.projectName=Maven-SonarQube-Jenkins ^
+                            -Dsonar.host.url=%SONAR_HOST_URL%
+                        '''
+                    }
+                }
+            }
+        }
     }
 
     post {
@@ -55,7 +54,7 @@ stage('SonarQube Analysis') {
         }
 
         failure {
-            echo 'Pipeline failed. Check the Jenkins console output.'
+            echo 'Pipeline failed. Check the console output.'
         }
     }
 }
