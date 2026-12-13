@@ -14,6 +14,12 @@ pipeline {
         stage('SonarQube Connection Test') {
             steps {
                 withSonarQubeEnv('SonarQube-Local') {
+                    bat '''
+    echo Checking SonarQube environment...
+    echo SONAR_HOST_URL=%SONAR_HOST_URL%
+    where mvn
+    mvn -version
+'''
                     withCredentials([
                         string(
                             credentialsId: 'sonarqube-token',
