@@ -54,7 +54,7 @@ stage('SonarQube Analysis') {
                 )
             ]) {
                 bat '''
-                    mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.8.0.7211:sonar ^
+                   mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar ^
                     -Dsonar.projectKey=maven-sonarqube-jenkins ^
                     -Dsonar.projectName=Maven-SonarQube-Jenkins ^
                     -Dsonar.host.url=http://localhost:9001 ^
