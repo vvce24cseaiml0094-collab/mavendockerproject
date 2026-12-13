@@ -4,31 +4,45 @@ pipeline {
 
     stages {
 
-        stage('Checkout') {
+        stage('Build and Test') {
             steps {
-                echo 'Downloading source code from GitHub'
-                checkout scm
-            }
-        }
-
-        stage('Maven Build and Test') {
-            steps {
-                echo 'Building Java project and running tests'
+                echo 'Building Maven project and running tests'
                 bat 'mvn clean verify'
             }
         }
 
-        stage('Check Proxy Settings') {
+        stage('SonarQube Connection Test') {
             steps {
-                echo 'Checking proxy environment variables'
-                bat 'set | findstr /I "proxy"'
+                withSonarQubeEnv('SonarQube-Local') {
+                    withCredentials([
+                        string(
+                            credentialsId: 'sonarqube-token',
+                            variable: 'SONAR_TOKEN'
+                        )
+                    ]) {
+                        bat '''
+                            echo Checking SonarQube server...
+
+                            curl.exe -sS -w "\\nHTTP Status: %%{http_code}\\n" ^
+                            -o sonar-version.txt ^
+                            -u "%SONAR_TOKEN%:" ^
+                            "%SONAR_HOST_URL%/api/server/version"
+
+                            type sonar-version.txt
+
+                            echo Checking authentication...
+
+                            curl.exe -sS ^
+                            -u "%SONAR_TOKEN%:" ^
+                            "%SONAR_HOST_URL%/api/authentication/validate"
+                        '''
+                    }
+                }
             }
         }
 
         stage('SonarQube Analysis') {
             steps {
-                echo 'Analyzing code quality using SonarQube'
-
                 withSonarQubeEnv('SonarQube-Local') {
                     withCredentials([
                         string(
@@ -54,7 +68,7 @@ pipeline {
         }
 
         failure {
-            echo 'Pipeline failed. Check the console output.'
+            echo 'Pipeline failed. Check the Console Output.'
         }
     }
 }
