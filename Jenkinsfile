@@ -18,27 +18,29 @@ pipeline {
             }
         }
 
-        stage('SonarQube Analysis') {
-            steps {
-                echo 'Analyzing code quality using SonarQube'
+       
+stage('SonarQube Analysis') {
+    steps {
+        echo 'Analyzing code quality using SonarQube'
 
-                withSonarQubeEnv('SonarQube-Local') {
-                    withCredentials([
-                        string(
-                            credentialsId: 'sonarqube-token',
-                            variable: 'SONAR_TOKEN'
-                        )
-                    ]) {
-                        bat '''
-                            mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar ^
-                            -Dsonar.projectKey=maven-sonarqube-jenkins ^
-                            -Dsonar.projectName=Maven-SonarQube-Jenkins ^
-                            -Dsonar.token=%SONAR_TOKEN%
-                        '''
-                    }
-                }
+        withSonarQubeEnv('SonarQube-Local') {
+            withCredentials([
+                string(
+                    credentialsId: 'sonarqube-token',
+                    variable: 'SONAR_TOKEN'
+                )
+            ]) {
+                bat '''
+                    mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.8.0.7211:sonar ^
+                    -Dsonar.projectKey=maven-sonarqube-jenkins ^
+                    -Dsonar.projectName=Maven-SonarQube-Jenkins ^
+                    -Dsonar.host.url=%SONAR_HOST_URL%
+                '''
             }
         }
+    }
+}
+
     }
 
     post {
